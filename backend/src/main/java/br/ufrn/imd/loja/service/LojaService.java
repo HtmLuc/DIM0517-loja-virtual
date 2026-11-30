@@ -73,7 +73,7 @@ public class LojaService
 			.orElseThrow(() -> new ProdutoNaoEncontradoException(codigo));
 
 		int novoEstoque = produto.getEstoque() - retirarEstoqueDTO.quantidade();
-		produto.setEstoque(novoEstoque);
+		produto.setEstoque(1);
 
 		final Produto atualizado = this.repositorio.salvar(produto);
 		final var resposta = LojaDTO.ProdutoEstoqueDTO.fromEntity(atualizado);
