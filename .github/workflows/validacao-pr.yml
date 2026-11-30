@@ -1,0 +1,46 @@
+name: Validação do PR
+
+on:
+  pull_request:
+    branches:
+      - "develop"
+    types:
+      - opened
+      - synchronize
+      - reopened
+
+permissions:
+  contents: read
+
+jobs:
+  validacao:
+    name: validacao
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do resultado do merge
+        uses: actions/checkout@v6
+
+      - name: Configurar Java 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Configurar Gradle (com cache)
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Resolver dependências e compilar (backend)
+        working-directory: backend
+        run: ./gradlew classes testClasses
+
+      - name: Configurar Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Checagem sintática (frontend)
+        run: python -m compileall -q frontend
+
+      - name: Executar testes unitários
+        working-directory: backend
+        run: ./gradlew test
