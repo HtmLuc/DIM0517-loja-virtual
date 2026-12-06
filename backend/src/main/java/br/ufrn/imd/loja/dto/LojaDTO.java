@@ -165,4 +165,9 @@ public final class LojaDTO
   public record VendaRespostaDTO(BigDecimal total, List<ItemVendidoDTO> itens)
   {
   }
+
+  // BigDecimal (não primitivo) para que um campo ausente chegue como null e seja rejeitado
+  public record ReajusteDTO(BigDecimal taxa)
+  {
+  }
 }
