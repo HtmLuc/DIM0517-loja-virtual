@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import br.ufrn.imd.loja.dto.LojaDTO;
 import br.ufrn.imd.loja.repository.ProdutoRepositoryImpl;
+import br.ufrn.imd.loja.service.exception.EstoqueInsuficienteException;
 import br.ufrn.imd.loja.service.exception.ProdutoJaExisteException;
 import br.ufrn.imd.loja.service.exception.ProdutoNaoEncontradoException;
 
@@ -100,13 +101,25 @@ class LojaServiceTest
 	}
 
 	@Test
-	void saidaMaiorQueEstoqueDeixaEstoqueNegativo()
+	void saidaMaiorQueEstoqueLancaErroENaoAlteraEstoque()
 	{
 		cadastrarComEstoque(123, "59.90", 15);
 
-		final var resposta = this.servico.retirarDoEstoque(123, new LojaDTO.RetirarEstoqueDTO(20));
+		final var erro = assertThrows(EstoqueInsuficienteException.class,
+			() -> this.servico.retirarDoEstoque(123, new LojaDTO.RetirarEstoqueDTO(20)));
 
-		assertEquals(-5, resposta.estoque());
+		assertEquals("Estoque insuficiente para o produto 123", erro.getMessage());
+		assertEquals(15, this.servico.consultarEstoque(123).estoque());
+	}
+
+	@Test
+	void saidaIgualAoEstoqueZeraEstoque()
+	{
+		cadastrarComEstoque(123, "59.90", 15);
+
+		final var resposta = this.servico.retirarDoEstoque(123, new LojaDTO.RetirarEstoqueDTO(15));
+
+		assertEquals(0, resposta.estoque());
 	}
 
 	@Test
@@ -138,6 +151,45 @@ class LojaServiceTest
 
 		assertEquals(15, this.servico.consultarEstoque(123).estoque());
 		assertEquals(8, this.servico.consultarEstoque(456).estoque());
+	}
+
+	@Test
+	void vendaComEstoqueInsuficienteNaoAlteraEstoqueDeNenhumItem()
+	{
+		cadastrarComEstoque(123, "59.90", 15);
+		cadastrarComEstoque(456, "69.90", 8);
+
+		final var erro = assertThrows(EstoqueInsuficienteException.class,
+			() -> this.servico.realizarVenda(new LojaDTO.VendaDTO(List.of(
+				new LojaDTO.ItemVendaDTO(123, 2), new LojaDTO.ItemVendaDTO(456, 9)
+			))));
+
+		assertEquals("Estoque insuficiente para o produto 456", erro.getMessage());
+		assertEquals(15, this.servico.consultarEstoque(123).estoque());
+		assertEquals(8, this.servico.consultarEstoque(456).estoque());
+	}
+
+	@Test
+	void vendaComItensRepetidosSomaQuantidadesAoValidarEstoque()
+	{
+		cadastrarComEstoque(123, "59.90", 5);
+
+		assertThrows(EstoqueInsuficienteException.class,
+			() -> this.servico.realizarVenda(new LojaDTO.VendaDTO(List.of(
+				new LojaDTO.ItemVendaDTO(123, 3), new LojaDTO.ItemVendaDTO(123, 3)
+			))));
+
+		assertEquals(5, this.servico.consultarEstoque(123).estoque());
+	}
+
+	@Test
+	void vendaQueZeraEstoqueEhPermitida()
+	{
+		cadastrarComEstoque(123, "59.90", 5);
+
+		this.servico.realizarVenda(new LojaDTO.VendaDTO(List.of(new LojaDTO.ItemVendaDTO(123, 5))));
+
+		assertEquals(0, this.servico.consultarEstoque(123).estoque());
 	}
 
 }
