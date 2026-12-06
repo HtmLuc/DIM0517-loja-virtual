@@ -3,6 +3,7 @@ package br.ufrn.imd.loja.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -13,18 +14,21 @@ import org.junit.jupiter.api.Test;
 import br.ufrn.imd.loja.dto.LojaDTO;
 import br.ufrn.imd.loja.enums.TipoProduto;
 import br.ufrn.imd.loja.repository.ProdutoRepositoryImpl;
+import br.ufrn.imd.loja.service.exception.DadosInvalidosException;
 import br.ufrn.imd.loja.service.exception.EstoqueInsuficienteException;
 import br.ufrn.imd.loja.service.exception.ProdutoJaExisteException;
 import br.ufrn.imd.loja.service.exception.ProdutoNaoEncontradoException;
 
 class LojaServiceTest
 {
+	private ProdutoRepositoryImpl repositorio;
 	private LojaService servico;
 
 	@BeforeEach
 	void setUp()
 	{
-		this.servico = new LojaService(new ProdutoRepositoryImpl());
+		this.repositorio = new ProdutoRepositoryImpl();
+		this.servico = new LojaService(this.repositorio);
 	}
 
 	private void cadastrarComEstoque(final int codigo, final String preco, final int estoque)
@@ -271,6 +275,82 @@ class LojaServiceTest
 		)));
 
 		assertNull(resposta.itens().get(0).pontuacao());
+	}
+
+	private void cadastrar(final int codigo, final String preco, final TipoProduto tipo)
+	{
+		this.servico.cadastrarProduto(new LojaDTO.CriarProdutoDTO(codigo, new BigDecimal(preco), tipo));
+	}
+
+	@Test
+	void cadastrarProdutoImportadoCriaComTipoImportado()
+	{
+		final var resposta = this.servico.cadastrarProduto(
+			new LojaDTO.CriarProdutoDTO(123, new BigDecimal("200.00"), TipoProduto.IMPORTADO)
+		);
+
+		assertEquals(123, resposta.codigo());
+		assertEquals(TipoProduto.IMPORTADO, resposta.tipo());
+		assertEquals(0, new BigDecimal("200.00").compareTo(resposta.preco()));
+		assertEquals(0, resposta.estoque());
+		assertNull(resposta.pontuacao());
+	}
+
+	@Test
+	void reajusteAplicaTaxaAoPrecoDoProdutoImportado()
+	{
+		cadastrar(123, "200.00", TipoProduto.IMPORTADO);
+
+		final var resposta = this.servico.reajustarPrecoImportados(new BigDecimal("10.5"));
+
+		assertEquals(1, resposta.size());
+		assertEquals(123, resposta.get(0).codigo());
+		assertEquals(new BigDecimal("221.00"), resposta.get(0).preco());
+	}
+
+	@Test
+	void reajusteArredondaPrecoParaDuasCasas()
+	{
+		cadastrar(123, "59.90", TipoProduto.IMPORTADO);
+
+		final var resposta = this.servico.reajustarPrecoImportados(new BigDecimal("10.5"));
+
+		assertEquals(new BigDecimal("66.19"), resposta.get(0).preco());
+	}
+
+	@Test
+	void reajusteNaoAlteraProdutosNormalEDestaque()
+	{
+		cadastrar(1, "200.00", TipoProduto.IMPORTADO);
+		cadastrar(2, "100.00", TipoProduto.NORMAL);
+		cadastrar(3, "50.00", TipoProduto.DESTAQUE);
+
+		final var resposta = this.servico.reajustarPrecoImportados(new BigDecimal("10.5"));
+
+		assertEquals(1, resposta.size());
+		assertEquals(TipoProduto.IMPORTADO, resposta.get(0).tipo());
+		assertEquals(new BigDecimal("221.00"), this.repositorio.buscar(1).orElseThrow().getPreco());
+		assertEquals(new BigDecimal("100.00"), this.repositorio.buscar(2).orElseThrow().getPreco());
+		assertEquals(new BigDecimal("50.00"), this.repositorio.buscar(3).orElseThrow().getPreco());
+	}
+
+	@Test
+	void reajusteSemImportadosCadastradosRetornaListaVazia()
+	{
+		cadastrar(2, "100.00", TipoProduto.NORMAL);
+		cadastrar(3, "50.00", TipoProduto.DESTAQUE);
+
+		final var resposta = this.servico.reajustarPrecoImportados(new BigDecimal("10.5"));
+
+		assertTrue(resposta.isEmpty());
+	}
+
+	@Test
+	void reajusteSemTaxaLancaErro()
+	{
+		cadastrar(123, "200.00", TipoProduto.IMPORTADO);
+
+		assertThrows(DadosInvalidosException.class, () -> this.servico.reajustarPrecoImportados(null));
 	}
 
 }
