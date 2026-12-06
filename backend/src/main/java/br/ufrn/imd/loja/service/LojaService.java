@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 
 import br.ufrn.imd.loja.dto.LojaDTO;
 import br.ufrn.imd.loja.model.Produto;
+import br.ufrn.imd.loja.model.ProdutoImportado;
 import br.ufrn.imd.loja.repository.ProdutoRepository;
 import br.ufrn.imd.loja.service.exception.DadosInvalidosException;
 import br.ufrn.imd.loja.service.exception.EstoqueInsuficienteException;
@@ -153,6 +154,26 @@ public class LojaService
 		log.info("Venda realizada com sucesso: {}", resposta);
 
 		return resposta;
+	}
+
+	public List<LojaDTO.ProdutoDTO> reajustarPrecoImportados(final BigDecimal taxa)
+	{
+		log.info("Reajustando preço dos produtos importados com taxa de {}%", taxa);
+
+		final List<LojaDTO.ProdutoDTO> reajustados = new ArrayList<>();
+		for (final Produto produto : this.repositorio.listar())
+		{
+			if (produto instanceof ProdutoImportado importado)
+			{
+				importado.reajustarPreco(taxa);
+				this.repositorio.salvar(importado);
+				reajustados.add(LojaDTO.ProdutoDTO.fromEntity(importado));
+			}
+		}
+
+		log.info("Reajuste concluído: {}", reajustados);
+
+		return reajustados;
 	}
 
 	private void validarSaidaNoEstoque(final Produto produto, final int quantidade) 
