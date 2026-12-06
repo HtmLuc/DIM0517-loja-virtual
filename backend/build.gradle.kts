@@ -2,6 +2,7 @@ plugins {
 	java
 	id("org.springframework.boot") version "4.2.0"
 	id("io.spring.dependency-management") version "1.1.7"
+	checkstyle
 }
 
 group = "br.ufrn.imd"
@@ -11,6 +12,11 @@ java {
 	toolchain {
 		languageVersion = JavaLanguageVersion.of(25)
 	}
+}
+
+checkstyle {
+	toolVersion = "14.5.0"
+	isIgnoreFailures = true
 }
 
 repositories {
