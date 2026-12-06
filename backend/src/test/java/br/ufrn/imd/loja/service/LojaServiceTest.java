@@ -1,6 +1,7 @@
 package br.ufrn.imd.loja.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.math.BigDecimal;
@@ -10,6 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import br.ufrn.imd.loja.dto.LojaDTO;
+import br.ufrn.imd.loja.enums.TipoProduto;
 import br.ufrn.imd.loja.repository.ProdutoRepositoryImpl;
 import br.ufrn.imd.loja.service.exception.EstoqueInsuficienteException;
 import br.ufrn.imd.loja.service.exception.ProdutoJaExisteException;
@@ -190,6 +192,85 @@ class LojaServiceTest
 		this.servico.realizarVenda(new LojaDTO.VendaDTO(List.of(new LojaDTO.ItemVendaDTO(123, 5))));
 
 		assertEquals(0, this.servico.consultarEstoque(123).estoque());
+	}
+
+	private void cadastrarDestaqueComEstoque(final int codigo, final String preco, final int estoque)
+	{
+		this.servico.cadastrarProduto(
+			new LojaDTO.CriarProdutoDTO(codigo, new BigDecimal(preco), TipoProduto.DESTAQUE));
+		this.servico.adicionarAoEstoque(codigo, new LojaDTO.RetirarEstoqueDTO(estoque));
+	}
+
+	@Test
+	void cadastrarProdutoDestaqueCriaComDezPontos()
+	{
+		final var resposta = this.servico.cadastrarProduto(
+			new LojaDTO.CriarProdutoDTO(123, new BigDecimal("59.90"), TipoProduto.DESTAQUE)
+		);
+
+		assertEquals(TipoProduto.DESTAQUE, resposta.tipo());
+		assertEquals(10, resposta.pontuacao());
+		assertEquals(0, resposta.estoque());
+	}
+
+	@Test
+	void cadastrarProdutoSemTipoCriaProdutoNormal()
+	{
+		final var resposta = this.servico.cadastrarProduto(
+			new LojaDTO.CriarProdutoDTO(123, new BigDecimal("59.90"), null)
+		);
+
+		assertEquals(TipoProduto.NORMAL, resposta.tipo());
+		assertNull(resposta.pontuacao());
+	}
+
+	@Test
+	void vendaDeProdutoDestaqueSomaUmPontoACadaDezUnidades()
+	{
+		cadastrarDestaqueComEstoque(123, "10.00", 100);
+
+		final var resposta = this.servico.realizarVenda(new LojaDTO.VendaDTO(List.of(
+			new LojaDTO.ItemVendaDTO(123, 54)
+		)));
+
+		assertEquals(15, resposta.itens().get(0).pontuacao());
+		assertEquals(46, resposta.itens().get(0).estoque());
+	}
+
+	@Test
+	void vendaDeMenosDeDezUnidadesNaoSomaPontos()
+	{
+		cadastrarDestaqueComEstoque(123, "10.00", 100);
+
+		final var resposta = this.servico.realizarVenda(new LojaDTO.VendaDTO(List.of(
+			new LojaDTO.ItemVendaDTO(123, 9)
+		)));
+
+		assertEquals(10, resposta.itens().get(0).pontuacao());
+	}
+
+	@Test
+	void vendaComItensRepetidosDeProdutoDestaqueSomaQuantidadesParaPontuar()
+	{
+		cadastrarDestaqueComEstoque(123, "10.00", 100);
+
+		final var resposta = this.servico.realizarVenda(new LojaDTO.VendaDTO(List.of(
+			new LojaDTO.ItemVendaDTO(123, 6), new LojaDTO.ItemVendaDTO(123, 6)
+		)));
+
+		assertEquals(11, resposta.itens().get(0).pontuacao());
+	}
+
+	@Test
+	void vendaDeProdutoNormalNaoInformaPontuacao()
+	{
+		cadastrarComEstoque(123, "10.00", 100);
+
+		final var resposta = this.servico.realizarVenda(new LojaDTO.VendaDTO(List.of(
+			new LojaDTO.ItemVendaDTO(123, 54)
+		)));
+
+		assertNull(resposta.itens().get(0).pontuacao());
 	}
 
 }
