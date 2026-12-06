@@ -2,7 +2,7 @@ package br.ufrn.imd.loja.model;
 
 import java.math.BigDecimal;
 
-public class Produto
+public class Produto 
 {
 	private final int codigo;
 	private final BigDecimal preco;
@@ -17,9 +17,7 @@ public class Produto
 
 	public Produto(int codigo, BigDecimal preco) 
 	{
-		this.codigo = codigo;
-		this.preco = preco;
-		this.estoque = 0;
+		this(codigo, preco, 0);
 	}
 
 	public int getCodigo()
@@ -41,5 +39,4 @@ public class Produto
 	{
 		this.estoque = estoque;
 	}
-
 }

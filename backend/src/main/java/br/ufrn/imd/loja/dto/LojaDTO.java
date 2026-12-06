@@ -3,6 +3,7 @@ package br.ufrn.imd.loja.dto;
 import java.math.BigDecimal;
 import java.util.List;
 
+import br.ufrn.imd.loja.enums.TipoProduto;
 import br.ufrn.imd.loja.model.Produto;
 import br.ufrn.imd.loja.service.exception.DadosInvalidosException;
 
@@ -33,7 +34,7 @@ public final class LojaDTO
     }
   }
 
-  public record CriarProdutoDTO(int codigo, BigDecimal preco) implements InputDTO<Produto>
+  public record CriarProdutoDTO(int codigo, BigDecimal preco, TipoProduto tipo) implements InputDTO<Produto>
   { 
     public Produto toEntity() 
     {
@@ -49,6 +50,10 @@ public final class LojaDTO
       if (preco.intValue() < 0) 
       {
         throw new DadosInvalidosException("Preços negativos não são permitidos.");
+      }
+      if (tipo == null) 
+      {
+        throw new DadosInvalidosException("Tipo de produto não pode ser nulo.");
       }
     }
 
