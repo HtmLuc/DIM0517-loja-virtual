@@ -14,6 +14,7 @@ import br.ufrn.imd.loja.dto.LojaDTO;
 import br.ufrn.imd.loja.model.Produto;
 import br.ufrn.imd.loja.repository.ProdutoRepository;
 import br.ufrn.imd.loja.service.exception.DadosInvalidosException;
+import br.ufrn.imd.loja.service.exception.EstoqueInsuficienteException;
 import br.ufrn.imd.loja.service.exception.ProdutoJaExisteException;
 import br.ufrn.imd.loja.service.exception.ProdutoNaoEncontradoException;
 
@@ -72,6 +73,8 @@ public class LojaService
 		final Produto produto = this.repositorio.buscar(codigo)
 			.orElseThrow(() -> new ProdutoNaoEncontradoException(codigo));
 
+		validarSaidaNoEstoque(produto, retirarEstoqueDTO.quantidade());
+
 		int novoEstoque = produto.getEstoque() - retirarEstoqueDTO.quantidade();
 		produto.setEstoque(novoEstoque);
 
@@ -122,6 +125,9 @@ public class LojaService
 		{
 			final Produto produto = this.repositorio.buscar(codigo)
 				.orElseThrow(() -> new ProdutoNaoEncontradoException(codigo));
+
+			validarSaidaNoEstoque(produto, quantidadePorCodigo.get(codigo));
+
 			produtos.put(codigo, produto);
 		}
 
@@ -149,6 +155,19 @@ public class LojaService
 		log.info("Venda realizada com sucesso: {}", resposta);
 
 		return resposta;
+	}
+
+	private void validarSaidaNoEstoque(final Produto produto, final int quantidade) 
+	{
+		if (quantidade <= 0) 
+		{
+			throw new DadosInvalidosException("Quantidade deve ser positiva.");
+		}
+
+		if (produto.getEstoque() < quantidade) 
+		{
+			throw new EstoqueInsuficienteException("Estoque insuficiente para o produto " + produto.getCodigo());
+		}
 	}
 
 	private void validarEntradaNoEstoque(final LojaDTO.RetirarEstoqueDTO entradaEstoqueDTO)
