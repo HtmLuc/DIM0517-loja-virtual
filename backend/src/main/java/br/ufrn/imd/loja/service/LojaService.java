@@ -158,6 +158,8 @@ public class LojaService
 
 	public List<LojaDTO.ProdutoDTO> reajustarPrecoImportados(final BigDecimal taxa)
 	{
+		validarTaxaDeReajuste(taxa);
+
 		log.info("Reajustando preço dos produtos importados com taxa de {}%", taxa);
 
 		final List<LojaDTO.ProdutoDTO> reajustados = new ArrayList<>();
@@ -174,6 +176,14 @@ public class LojaService
 		log.info("Reajuste concluído: {}", reajustados);
 
 		return reajustados;
+	}
+
+	private void validarTaxaDeReajuste(final BigDecimal taxa)
+	{
+		if (taxa == null)
+		{
+			throw new DadosInvalidosException("Taxa de reajuste é obrigatória.");
+		}
 	}
 
 	private void validarSaidaNoEstoque(final Produto produto, final int quantidade) 
