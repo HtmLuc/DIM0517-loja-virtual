@@ -3,8 +3,11 @@ package br.ufrn.imd.loja.dto;
 import java.math.BigDecimal;
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import br.ufrn.imd.loja.enums.TipoProduto;
 import br.ufrn.imd.loja.model.Produto;
+import br.ufrn.imd.loja.model.ProdutoDestaque;
 import br.ufrn.imd.loja.service.exception.DadosInvalidosException;
 
 public final class LojaDTO 
@@ -20,25 +23,51 @@ public final class LojaDTO
     // OutputDTO<T> fromEntity(T entidade);
   }
 
-  public record ProdutoDTO(int codigo, BigDecimal preco, int estoque) implements OutputDTO<Produto>
+  private static Integer pontuacaoDe(final Produto entidade)
+  {
+    return entidade instanceof ProdutoDestaque destaque ? destaque.getPontuacao() : null;
+  }
+
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  public record ProdutoDTO(int codigo, BigDecimal preco, int estoque, TipoProduto tipo, Integer pontuacao)
+    implements OutputDTO<Produto>
   {
     public static ProdutoDTO fromEntity(final Produto entidade) 
     {
-      return new ProdutoDTO(entidade.getCodigo(), entidade.getPreco(), entidade.getEstoque());
+      return new ProdutoDTO(entidade.getCodigo(), entidade.getPreco(), entidade.getEstoque(),
+        entidade.getTipo(), pontuacaoDe(entidade));
     }
 
     @Override 
     public String toString() 
     {
-      return "{codigo=" + codigo + ", preco=" + preco + ", estoque=" + estoque + "}";
+      return "{codigo=" + codigo + ", preco=" + preco + ", estoque=" + estoque + ", tipo=" + tipo
+        + (pontuacao != null ? ", pontuacao=" + pontuacao : "") + "}";
     }
   }
 
   public record CriarProdutoDTO(int codigo, BigDecimal preco, TipoProduto tipo) implements InputDTO<Produto>
   { 
+    public CriarProdutoDTO
+    {
+      if (tipo == null)
+      {
+        tipo = TipoProduto.NORMAL;
+      }
+    }
+
+    public CriarProdutoDTO(int codigo, BigDecimal preco)
+    {
+      this(codigo, preco, TipoProduto.NORMAL);
+    }
+
     public Produto toEntity() 
     {
-      return new Produto(codigo, preco);
+      return switch (tipo)
+      {
+        case DESTAQUE -> new ProdutoDestaque(codigo, preco);
+        case NORMAL -> new Produto(codigo, preco);
+      };
     }
 
     public void validar() 
@@ -51,16 +80,12 @@ public final class LojaDTO
       {
         throw new DadosInvalidosException("Preços negativos não são permitidos.");
       }
-      if (tipo == null) 
-      {
-        throw new DadosInvalidosException("Tipo de produto não pode ser nulo.");
-      }
     }
 
     @Override 
     public String toString() 
     {
-      return "{codigo=" + codigo + ", preco=" + preco + "}";
+      return "{codigo=" + codigo + ", preco=" + preco + ", tipo=" + tipo + "}";
     }
   }
 
@@ -125,8 +150,14 @@ public final class LojaDTO
     }
   }
 
-  public record ItemVendidoDTO(int codigo, int quantidade, BigDecimal subtotal, int estoque)
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  public record ItemVendidoDTO(int codigo, int quantidade, BigDecimal subtotal, int estoque, Integer pontuacao)
   {
+    public static ItemVendidoDTO of(final Produto produto, final int quantidade, final BigDecimal subtotal)
+    {
+      return new ItemVendidoDTO(produto.getCodigo(), quantidade, subtotal, produto.getEstoque(),
+        pontuacaoDe(produto));
+    }
   }
 
   public record VendaRespostaDTO(BigDecimal total, List<ItemVendidoDTO> itens)

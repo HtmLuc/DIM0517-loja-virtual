@@ -2,6 +2,8 @@ package br.ufrn.imd.loja.model;
 
 import java.math.BigDecimal;
 
+import br.ufrn.imd.loja.enums.TipoProduto;
+
 public class Produto 
 {
 	private final int codigo;
@@ -38,5 +40,15 @@ public class Produto
 	public void setEstoque(int estoque)
 	{
 		this.estoque = estoque;
+	}
+
+	public TipoProduto getTipo()
+	{
+		return TipoProduto.NORMAL;
+	}
+
+	public void registrarVenda(int unidadesVendidas)
+	{
+		this.estoque -= unidadesVendidas;
 	}
 }

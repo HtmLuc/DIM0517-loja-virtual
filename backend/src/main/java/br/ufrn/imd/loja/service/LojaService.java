@@ -134,7 +134,7 @@ public class LojaService
 		for (final Map.Entry<Integer, Integer> entrada : quantidadePorCodigo.entrySet()) 
 		{
 			final Produto produto = produtos.get(entrada.getKey());
-			produto.setEstoque(produto.getEstoque() - entrada.getValue());
+			produto.registrarVenda(entrada.getValue());
 			this.repositorio.salvar(produto);
 		}
 
@@ -145,9 +145,7 @@ public class LojaService
 			final Produto produto = produtos.get(item.codigo());
 			final BigDecimal subtotal = produto.getPreco().multiply(BigDecimal.valueOf(item.quantidade()));
 			total = total.add(subtotal);
-			itensVendidos.add(new LojaDTO.ItemVendidoDTO(
-				produto.getCodigo(), item.quantidade(), subtotal, produto.getEstoque()
-			));
+			itensVendidos.add(LojaDTO.ItemVendidoDTO.of(produto, item.quantidade(), subtotal));
 		}
 
 		final var resposta = new LojaDTO.VendaRespostaDTO(total, itensVendidos);
