@@ -8,6 +8,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import br.ufrn.imd.loja.enums.TipoProduto;
 import br.ufrn.imd.loja.model.Produto;
 import br.ufrn.imd.loja.model.ProdutoDestaque;
+import br.ufrn.imd.loja.model.ProdutoImportado;
 import br.ufrn.imd.loja.service.exception.DadosInvalidosException;
 
 public final class LojaDTO 
@@ -66,6 +67,7 @@ public final class LojaDTO
       return switch (tipo)
       {
         case DESTAQUE -> new ProdutoDestaque(codigo, preco);
+        case IMPORTADO -> new ProdutoImportado(codigo, preco);
         case NORMAL -> new Produto(codigo, preco);
       };
     }
