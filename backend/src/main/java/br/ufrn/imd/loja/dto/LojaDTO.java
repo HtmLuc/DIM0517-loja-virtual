@@ -46,7 +46,7 @@ public final class LojaDTO
       {
         throw new DadosInvalidosException("Código 0 não é permitido.");
       }
-      if (preco.intValue() < 0) 
+      if (preco == null || preco.signum() < 0)
       {
         throw new DadosInvalidosException("Preços negativos não são permitidos.");
       }
@@ -79,7 +79,7 @@ public final class LojaDTO
     @Override
     public void validar() 
     {
-      if (quantidade < 0) 
+      if (quantidade <= 0)
       {
         throw new DadosInvalidosException("Quantidade deve ser positiva.");
       }

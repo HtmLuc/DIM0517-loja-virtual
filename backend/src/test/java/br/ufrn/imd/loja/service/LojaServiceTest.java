@@ -14,6 +14,7 @@ import br.ufrn.imd.loja.repository.ProdutoRepositoryImpl;
 import br.ufrn.imd.loja.service.exception.EstoqueInsuficienteException;
 import br.ufrn.imd.loja.service.exception.ProdutoJaExisteException;
 import br.ufrn.imd.loja.service.exception.ProdutoNaoEncontradoException;
+import br.ufrn.imd.loja.service.exception.DadosInvalidosException;
 
 class LojaServiceTest
 {
@@ -192,4 +193,97 @@ class LojaServiceTest
 		assertEquals(0, this.servico.consultarEstoque(123).estoque());
 	}
 
+	@Test
+	void cadastrarProdutoRejeitaPrecoNegativoENaoCadastra()
+	{
+		assertThrows(DadosInvalidosException.class,
+				() -> this.servico.cadastrarProduto(new LojaDTO.CriarProdutoDTO(123, new BigDecimal("-1"))));
+
+		assertThrows(ProdutoNaoEncontradoException.class, () -> this.servico.consultarEstoque(123));
+	}
+
+	@Test
+	void cadastrarProdutoRejeitaPrecoNegativoFracionario()
+	{
+		assertThrows(DadosInvalidosException.class,
+				() -> this.servico.cadastrarProduto(new LojaDTO.CriarProdutoDTO(123, new BigDecimal("-0.5"))));
+
+		assertThrows(ProdutoNaoEncontradoException.class, () -> this.servico.consultarEstoque(123));
+	}
+
+	@Test
+	void cadastrarProdutoRejeitaPrecoAusente()
+	{
+		assertThrows(DadosInvalidosException.class,
+				() -> this.servico.cadastrarProduto(new LojaDTO.CriarProdutoDTO(123, null)));
+	}
+
+	@Test
+	void cadastrarProdutoAceitaPrecoZero()
+	{
+		final var produto = this.servico.cadastrarProduto(new LojaDTO.CriarProdutoDTO(123, BigDecimal.ZERO));
+
+		assertEquals(123, produto.codigo());
+	}
+
+	@Test
+	void entradaRejeitaQuantidadeZeroENegativaENaoAlteraEstoque()
+	{
+		cadastrarComEstoque(123, "59.90", 15);
+
+		assertThrows(DadosInvalidosException.class,
+				() -> this.servico.adicionarAoEstoque(123, new LojaDTO.RetirarEstoqueDTO(0)));
+		assertThrows(DadosInvalidosException.class,
+				() -> this.servico.adicionarAoEstoque(123, new LojaDTO.RetirarEstoqueDTO(-5)));
+
+		assertEquals(15, this.servico.consultarEstoque(123).estoque());
+	}
+
+	@Test
+	void saidaRejeitaQuantidadeZeroENegativaENaoAlteraEstoque()
+	{
+		cadastrarComEstoque(123, "59.90", 15);
+
+		assertThrows(DadosInvalidosException.class,
+				() -> this.servico.retirarDoEstoque(123, new LojaDTO.RetirarEstoqueDTO(0)));
+		assertThrows(DadosInvalidosException.class,
+				() -> this.servico.retirarDoEstoque(123, new LojaDTO.RetirarEstoqueDTO(-5)));
+
+		assertEquals(15, this.servico.consultarEstoque(123).estoque());
+	}
+
+	@Test
+	void saidaComQuantidadeZeroEmProdutoInexistenteRetornaDadosInvalidos()
+	{
+		assertThrows(DadosInvalidosException.class,
+				() -> this.servico.retirarDoEstoque(999, new LojaDTO.RetirarEstoqueDTO(0)));
+	}
+
+	@Test
+	void vendaRejeitaQuantidadeZeroENegativa()
+	{
+		cadastrarComEstoque(123, "59.90", 15);
+
+		assertThrows(DadosInvalidosException.class,
+				() -> this.servico.realizarVenda(new LojaDTO.VendaDTO(List.of(new LojaDTO.ItemVendaDTO(123, 0)))));
+		assertThrows(DadosInvalidosException.class,
+				() -> this.servico.realizarVenda(new LojaDTO.VendaDTO(List.of(new LojaDTO.ItemVendaDTO(123, -2)))));
+
+		assertEquals(15, this.servico.consultarEstoque(123).estoque());
+	}
+
+	@Test
+	void vendaComUmItemInvalidoNaoAlteraEstoqueDeNenhumItem()
+	{
+		cadastrarComEstoque(123, "59.90", 15);
+		cadastrarComEstoque(456, "69.90", 8);
+
+		assertThrows(DadosInvalidosException.class,
+				() -> this.servico.realizarVenda(new LojaDTO.VendaDTO(List.of(
+						new LojaDTO.ItemVendaDTO(123, 2), new LojaDTO.ItemVendaDTO(456, 0)
+				))));
+
+		assertEquals(15, this.servico.consultarEstoque(123).estoque());
+		assertEquals(8, this.servico.consultarEstoque(456).estoque());
+	}
 }
