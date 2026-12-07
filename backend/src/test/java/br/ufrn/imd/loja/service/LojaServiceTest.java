@@ -18,6 +18,7 @@ import br.ufrn.imd.loja.service.exception.DadosInvalidosException;
 import br.ufrn.imd.loja.service.exception.EstoqueInsuficienteException;
 import br.ufrn.imd.loja.service.exception.ProdutoJaExisteException;
 import br.ufrn.imd.loja.service.exception.ProdutoNaoEncontradoException;
+import br.ufrn.imd.loja.service.exception.DadosInvalidosException;
 
 class LojaServiceTest
 {
@@ -198,159 +199,97 @@ class LojaServiceTest
 		assertEquals(0, this.servico.consultarEstoque(123).estoque());
 	}
 
-	private void cadastrarDestaqueComEstoque(final int codigo, final String preco, final int estoque)
+	@Test
+	void cadastrarProdutoRejeitaPrecoNegativoENaoCadastra()
 	{
-		this.servico.cadastrarProduto(
-			new LojaDTO.CriarProdutoDTO(codigo, new BigDecimal(preco), TipoProduto.DESTAQUE));
-		this.servico.adicionarAoEstoque(codigo, new LojaDTO.RetirarEstoqueDTO(estoque));
+		assertThrows(DadosInvalidosException.class,
+				() -> this.servico.cadastrarProduto(new LojaDTO.CriarProdutoDTO(123, new BigDecimal("-1"))));
+
+		assertThrows(ProdutoNaoEncontradoException.class, () -> this.servico.consultarEstoque(123));
 	}
 
 	@Test
-	void cadastrarProdutoDestaqueCriaComDezPontos()
+	void cadastrarProdutoRejeitaPrecoNegativoFracionario()
 	{
-		final var resposta = this.servico.cadastrarProduto(
-			new LojaDTO.CriarProdutoDTO(123, new BigDecimal("59.90"), TipoProduto.DESTAQUE)
-		);
+		assertThrows(DadosInvalidosException.class,
+				() -> this.servico.cadastrarProduto(new LojaDTO.CriarProdutoDTO(123, new BigDecimal("-0.5"))));
 
-		assertEquals(TipoProduto.DESTAQUE, resposta.tipo());
-		assertEquals(10, resposta.pontuacao());
-		assertEquals(0, resposta.estoque());
+		assertThrows(ProdutoNaoEncontradoException.class, () -> this.servico.consultarEstoque(123));
 	}
 
 	@Test
-	void cadastrarProdutoSemTipoCriaProdutoNormal()
+	void cadastrarProdutoRejeitaPrecoAusente()
 	{
-		final var resposta = this.servico.cadastrarProduto(
-			new LojaDTO.CriarProdutoDTO(123, new BigDecimal("59.90"), null)
-		);
-
-		assertEquals(TipoProduto.NORMAL, resposta.tipo());
-		assertNull(resposta.pontuacao());
+		assertThrows(DadosInvalidosException.class,
+				() -> this.servico.cadastrarProduto(new LojaDTO.CriarProdutoDTO(123, null)));
 	}
 
 	@Test
-	void vendaDeProdutoDestaqueSomaUmPontoACadaDezUnidades()
+	void cadastrarProdutoAceitaPrecoZero()
 	{
-		cadastrarDestaqueComEstoque(123, "10.00", 100);
+		final var produto = this.servico.cadastrarProduto(new LojaDTO.CriarProdutoDTO(123, BigDecimal.ZERO));
 
-		final var resposta = this.servico.realizarVenda(new LojaDTO.VendaDTO(List.of(
-			new LojaDTO.ItemVendaDTO(123, 54)
-		)));
-
-		assertEquals(15, resposta.itens().get(0).pontuacao());
-		assertEquals(46, resposta.itens().get(0).estoque());
+		assertEquals(123, produto.codigo());
 	}
 
 	@Test
-	void vendaDeMenosDeDezUnidadesNaoSomaPontos()
+	void entradaRejeitaQuantidadeZeroENegativaENaoAlteraEstoque()
 	{
-		cadastrarDestaqueComEstoque(123, "10.00", 100);
+		cadastrarComEstoque(123, "59.90", 15);
 
-		final var resposta = this.servico.realizarVenda(new LojaDTO.VendaDTO(List.of(
-			new LojaDTO.ItemVendaDTO(123, 9)
-		)));
+		assertThrows(DadosInvalidosException.class,
+				() -> this.servico.adicionarAoEstoque(123, new LojaDTO.RetirarEstoqueDTO(0)));
+		assertThrows(DadosInvalidosException.class,
+				() -> this.servico.adicionarAoEstoque(123, new LojaDTO.RetirarEstoqueDTO(-5)));
 
-		assertEquals(10, resposta.itens().get(0).pontuacao());
+		assertEquals(15, this.servico.consultarEstoque(123).estoque());
 	}
 
 	@Test
-	void vendaComItensRepetidosDeProdutoDestaqueSomaQuantidadesParaPontuar()
+	void saidaRejeitaQuantidadeZeroENegativaENaoAlteraEstoque()
 	{
-		cadastrarDestaqueComEstoque(123, "10.00", 100);
+		cadastrarComEstoque(123, "59.90", 15);
 
-		final var resposta = this.servico.realizarVenda(new LojaDTO.VendaDTO(List.of(
-			new LojaDTO.ItemVendaDTO(123, 6), new LojaDTO.ItemVendaDTO(123, 6)
-		)));
+		assertThrows(DadosInvalidosException.class,
+				() -> this.servico.retirarDoEstoque(123, new LojaDTO.RetirarEstoqueDTO(0)));
+		assertThrows(DadosInvalidosException.class,
+				() -> this.servico.retirarDoEstoque(123, new LojaDTO.RetirarEstoqueDTO(-5)));
 
-		assertEquals(11, resposta.itens().get(0).pontuacao());
+		assertEquals(15, this.servico.consultarEstoque(123).estoque());
 	}
 
 	@Test
-	void vendaDeProdutoNormalNaoInformaPontuacao()
+	void saidaComQuantidadeZeroEmProdutoInexistenteRetornaDadosInvalidos()
 	{
-		cadastrarComEstoque(123, "10.00", 100);
-
-		final var resposta = this.servico.realizarVenda(new LojaDTO.VendaDTO(List.of(
-			new LojaDTO.ItemVendaDTO(123, 54)
-		)));
-
-		assertNull(resposta.itens().get(0).pontuacao());
-	}
-
-	private void cadastrar(final int codigo, final String preco, final TipoProduto tipo)
-	{
-		this.servico.cadastrarProduto(new LojaDTO.CriarProdutoDTO(codigo, new BigDecimal(preco), tipo));
+		assertThrows(DadosInvalidosException.class,
+				() -> this.servico.retirarDoEstoque(999, new LojaDTO.RetirarEstoqueDTO(0)));
 	}
 
 	@Test
-	void cadastrarProdutoImportadoCriaComTipoImportado()
+	void vendaRejeitaQuantidadeZeroENegativa()
 	{
-		final var resposta = this.servico.cadastrarProduto(
-			new LojaDTO.CriarProdutoDTO(123, new BigDecimal("200.00"), TipoProduto.IMPORTADO)
-		);
+		cadastrarComEstoque(123, "59.90", 15);
 
-		assertEquals(123, resposta.codigo());
-		assertEquals(TipoProduto.IMPORTADO, resposta.tipo());
-		assertEquals(0, new BigDecimal("200.00").compareTo(resposta.preco()));
-		assertEquals(0, resposta.estoque());
-		assertNull(resposta.pontuacao());
+		assertThrows(DadosInvalidosException.class,
+				() -> this.servico.realizarVenda(new LojaDTO.VendaDTO(List.of(new LojaDTO.ItemVendaDTO(123, 0)))));
+		assertThrows(DadosInvalidosException.class,
+				() -> this.servico.realizarVenda(new LojaDTO.VendaDTO(List.of(new LojaDTO.ItemVendaDTO(123, -2)))));
+
+		assertEquals(15, this.servico.consultarEstoque(123).estoque());
 	}
 
 	@Test
-	void reajusteAplicaTaxaAoPrecoDoProdutoImportado()
+	void vendaComUmItemInvalidoNaoAlteraEstoqueDeNenhumItem()
 	{
-		cadastrar(123, "200.00", TipoProduto.IMPORTADO);
+		cadastrarComEstoque(123, "59.90", 15);
+		cadastrarComEstoque(456, "69.90", 8);
 
-		final var resposta = this.servico.reajustarPrecoImportados(new BigDecimal("10.5"));
+		assertThrows(DadosInvalidosException.class,
+				() -> this.servico.realizarVenda(new LojaDTO.VendaDTO(List.of(
+						new LojaDTO.ItemVendaDTO(123, 2), new LojaDTO.ItemVendaDTO(456, 0)
+				))));
 
-		assertEquals(1, resposta.size());
-		assertEquals(123, resposta.get(0).codigo());
-		assertEquals(new BigDecimal("221.00"), resposta.get(0).preco());
+		assertEquals(15, this.servico.consultarEstoque(123).estoque());
+		assertEquals(8, this.servico.consultarEstoque(456).estoque());
 	}
-
-	@Test
-	void reajusteArredondaPrecoParaDuasCasas()
-	{
-		cadastrar(123, "59.90", TipoProduto.IMPORTADO);
-
-		final var resposta = this.servico.reajustarPrecoImportados(new BigDecimal("10.5"));
-
-		assertEquals(new BigDecimal("66.19"), resposta.get(0).preco());
-	}
-
-	@Test
-	void reajusteNaoAlteraProdutosNormalEDestaque()
-	{
-		cadastrar(1, "200.00", TipoProduto.IMPORTADO);
-		cadastrar(2, "100.00", TipoProduto.NORMAL);
-		cadastrar(3, "50.00", TipoProduto.DESTAQUE);
-
-		final var resposta = this.servico.reajustarPrecoImportados(new BigDecimal("10.5"));
-
-		assertEquals(1, resposta.size());
-		assertEquals(TipoProduto.IMPORTADO, resposta.get(0).tipo());
-		assertEquals(new BigDecimal("221.00"), this.repositorio.buscar(1).orElseThrow().getPreco());
-		assertEquals(new BigDecimal("100.00"), this.repositorio.buscar(2).orElseThrow().getPreco());
-		assertEquals(new BigDecimal("50.00"), this.repositorio.buscar(3).orElseThrow().getPreco());
-	}
-
-	@Test
-	void reajusteSemImportadosCadastradosRetornaListaVazia()
-	{
-		cadastrar(2, "100.00", TipoProduto.NORMAL);
-		cadastrar(3, "50.00", TipoProduto.DESTAQUE);
-
-		final var resposta = this.servico.reajustarPrecoImportados(new BigDecimal("10.5"));
-
-		assertTrue(resposta.isEmpty());
-	}
-
-	@Test
-	void reajusteSemTaxaLancaErro()
-	{
-		cadastrar(123, "200.00", TipoProduto.IMPORTADO);
-
-		assertThrows(DadosInvalidosException.class, () -> this.servico.reajustarPrecoImportados(null));
-	}
-
 }
