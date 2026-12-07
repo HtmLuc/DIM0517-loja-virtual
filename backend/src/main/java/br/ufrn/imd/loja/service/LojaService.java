@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 
 import br.ufrn.imd.loja.dto.LojaDTO;
 import br.ufrn.imd.loja.model.Produto;
+import br.ufrn.imd.loja.model.ProdutoImportado;
 import br.ufrn.imd.loja.repository.ProdutoRepository;
 import br.ufrn.imd.loja.service.exception.DadosInvalidosException;
 import br.ufrn.imd.loja.service.exception.EstoqueInsuficienteException;
@@ -134,7 +135,7 @@ public class LojaService
 		for (final Map.Entry<Integer, Integer> entrada : quantidadePorCodigo.entrySet()) 
 		{
 			final Produto produto = produtos.get(entrada.getKey());
-			produto.setEstoque(produto.getEstoque() - entrada.getValue());
+			produto.registrarVenda(entrada.getValue());
 			this.repositorio.salvar(produto);
 		}
 
@@ -145,9 +146,7 @@ public class LojaService
 			final Produto produto = produtos.get(item.codigo());
 			final BigDecimal subtotal = produto.getPreco().multiply(BigDecimal.valueOf(item.quantidade()));
 			total = total.add(subtotal);
-			itensVendidos.add(new LojaDTO.ItemVendidoDTO(
-				produto.getCodigo(), item.quantidade(), subtotal, produto.getEstoque()
-			));
+			itensVendidos.add(LojaDTO.ItemVendidoDTO.of(produto, item.quantidade(), subtotal));
 		}
 
 		final var resposta = new LojaDTO.VendaRespostaDTO(total, itensVendidos);
@@ -155,6 +154,36 @@ public class LojaService
 		log.info("Venda realizada com sucesso: {}", resposta);
 
 		return resposta;
+	}
+
+	public List<LojaDTO.ProdutoDTO> reajustarPrecoImportados(final BigDecimal taxa)
+	{
+		validarTaxaDeReajuste(taxa);
+
+		log.info("Reajustando preço dos produtos importados com taxa de {}%", taxa);
+
+		final List<LojaDTO.ProdutoDTO> reajustados = new ArrayList<>();
+		for (final Produto produto : this.repositorio.listar())
+		{
+			if (produto instanceof ProdutoImportado importado)
+			{
+				importado.reajustarPreco(taxa);
+				this.repositorio.salvar(importado);
+				reajustados.add(LojaDTO.ProdutoDTO.fromEntity(importado));
+			}
+		}
+
+		log.info("Reajuste concluído: {}", reajustados);
+
+		return reajustados;
+	}
+
+	private void validarTaxaDeReajuste(final BigDecimal taxa)
+	{
+		if (taxa == null)
+		{
+			throw new DadosInvalidosException("Taxa de reajuste é obrigatória.");
+		}
 	}
 
 	private void validarSaidaNoEstoque(final Produto produto, final int quantidade) 

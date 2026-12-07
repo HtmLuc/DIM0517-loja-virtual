@@ -27,6 +27,7 @@ class ModalCadastrarProduto(ModalScreen[None]):
             Label("Cadastrar Produto", id="modal-title"),
             Input(placeholder="Código (número inteiro)", id="input-codigo", type="integer"),
             Input(placeholder="Preço (ex: 49.90)", id="input-preco", type="number"),
+            Input(placeholder="Tipo: NORMAL, DESTAQUE ou IMPORTADO (opcional, padrão NORMAL)", id="input-tipo"),
             Label("", id="msg-erro"),
             Horizontal(
                 Button("Salvar", variant="success", id="btn-salvar"),
@@ -43,6 +44,7 @@ class ModalCadastrarProduto(ModalScreen[None]):
 
         codigo_raw = self.query_one("#input-codigo", Input).value.strip()
         preco_raw = self.query_one("#input-preco", Input).value.strip()
+        tipo_raw = self.query_one("#input-tipo", Input).value.strip().upper()
         lbl_erro = self.query_one("#msg-erro", Label)
 
         if not codigo_raw or not preco_raw:
@@ -56,9 +58,16 @@ class ModalCadastrarProduto(ModalScreen[None]):
             lbl_erro.update("[red]Código e preço devem ser números válidos![/red]")
             return
 
-        resp = self.cliente.post("/produto", {"codigo": codigo, "preco": preco, "estoque": 0})
+        corpo = {"codigo": codigo, "preco": preco}
+        if tipo_raw:
+            corpo["tipo"] = tipo_raw
+
+        resp = self.cliente.post("/produto", corpo)
         if resp.sucesso:
-            self.app.notify("Produto cadastrado com sucesso!", title="Sucesso")
+            mensagem = "Produto cadastrado com sucesso!"
+            if "pontuacao" in resp.corpo:
+                mensagem += f" Pontuação inicial: {resp.corpo['pontuacao']}"
+            self.app.notify(mensagem, title="Sucesso")
             self.dismiss()
         else:
             lbl_erro.update(f"[red]Erro: {resp.mensagem_de_erro()}[/red]")
@@ -215,6 +224,7 @@ class ModalVenda(ModalScreen[None]):
                 total = resp.corpo.get("total", "0.00")
                 linhas = [
                     f"Produto {i['codigo']}: {i['quantidade']} un. - R$ {i['subtotal']} (estoque: {i['estoque']})"
+                    + (f" (pontuação: {i['pontuacao']})" if "pontuacao" in i else "")
                     for i in resp.corpo.get("itens", [])
                 ]
                 self.app.notify("\n".join(linhas + [f"Total: R$ {total}"]), title="Venda efetuada!", timeout=8)

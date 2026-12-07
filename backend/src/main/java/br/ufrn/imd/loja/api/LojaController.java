@@ -1,5 +1,7 @@
 package br.ufrn.imd.loja.api;
 
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -49,6 +51,12 @@ public class LojaController {
     return lojaService.adicionarAoEstoque(codigo, entradaEstoqueDTO);
   }
  
+  @PutMapping("/produto/reajuste")
+  public List<LojaDTO.ProdutoDTO> reajustarPrecoImportados(@RequestBody final LojaDTO.ReajusteDTO reajusteDTO)
+  {
+    return lojaService.reajustarPrecoImportados(reajusteDTO.taxa());
+  }
+
   @PostMapping("/venda")
   @ResponseStatus(HttpStatus.CREATED)
   public LojaDTO.VendaRespostaDTO realizarVenda(@RequestBody final LojaDTO.VendaDTO vendaDTO) 

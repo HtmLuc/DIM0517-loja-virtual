@@ -1,6 +1,8 @@
 package br.ufrn.imd.loja.repository;
 
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -31,6 +33,14 @@ public class ProdutoRepositoryImpl implements ProdutoRepository
 	{
 		produtos.put(produto.getCodigo(), produto);
 		return produtos.get(produto.getCodigo());
+	}
+
+	@Override
+	public List<Produto> listar()
+	{
+		return produtos.values().stream()
+			.sorted(Comparator.comparingInt(Produto::getCodigo))
+			.toList();
 	}
 
 }

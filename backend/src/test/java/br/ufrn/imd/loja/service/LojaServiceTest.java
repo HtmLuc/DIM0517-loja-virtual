@@ -1,7 +1,9 @@
 package br.ufrn.imd.loja.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -10,7 +12,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import br.ufrn.imd.loja.dto.LojaDTO;
+import br.ufrn.imd.loja.enums.TipoProduto;
 import br.ufrn.imd.loja.repository.ProdutoRepositoryImpl;
+import br.ufrn.imd.loja.service.exception.DadosInvalidosException;
 import br.ufrn.imd.loja.service.exception.EstoqueInsuficienteException;
 import br.ufrn.imd.loja.service.exception.ProdutoJaExisteException;
 import br.ufrn.imd.loja.service.exception.ProdutoNaoEncontradoException;
@@ -18,12 +22,14 @@ import br.ufrn.imd.loja.service.exception.DadosInvalidosException;
 
 class LojaServiceTest
 {
+	private ProdutoRepositoryImpl repositorio;
 	private LojaService servico;
 
 	@BeforeEach
 	void setUp()
 	{
-		this.servico = new LojaService(new ProdutoRepositoryImpl());
+		this.repositorio = new ProdutoRepositoryImpl();
+		this.servico = new LojaService(this.repositorio);
 	}
 
 	private void cadastrarComEstoque(final int codigo, final String preco, final int estoque)
