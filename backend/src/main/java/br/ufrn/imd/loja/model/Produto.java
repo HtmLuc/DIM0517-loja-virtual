@@ -7,7 +7,7 @@ import br.ufrn.imd.loja.enums.TipoProduto;
 public class Produto 
 {
 	private final int codigo;
-	private final BigDecimal preco;
+	private BigDecimal preco;
 	private int estoque;
 
 	public Produto(int codigo, BigDecimal preco, int estoque) 
@@ -30,6 +30,11 @@ public class Produto
 	public BigDecimal getPreco()
 	{
 		return preco;
+	}
+
+	protected void setPreco(BigDecimal preco)
+	{
+		this.preco = preco;
 	}
 
 	public int getEstoque()

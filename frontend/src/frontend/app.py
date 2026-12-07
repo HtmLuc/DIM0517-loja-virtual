@@ -27,7 +27,7 @@ class ModalCadastrarProduto(ModalScreen[None]):
             Label("Cadastrar Produto", id="modal-title"),
             Input(placeholder="Código (número inteiro)", id="input-codigo", type="integer"),
             Input(placeholder="Preço (ex: 49.90)", id="input-preco", type="number"),
-            Input(placeholder="Tipo: NORMAL ou DESTAQUE (opcional, padrão NORMAL)", id="input-tipo"),
+            Input(placeholder="Tipo: NORMAL, DESTAQUE ou IMPORTADO (opcional, padrão NORMAL)", id="input-tipo"),
             Label("", id="msg-erro"),
             Horizontal(
                 Button("Salvar", variant="success", id="btn-salvar"),
