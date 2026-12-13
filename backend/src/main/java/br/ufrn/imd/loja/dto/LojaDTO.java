@@ -93,6 +93,10 @@ public final class LojaDTO
       {
         throw new DadosInvalidosException("Preços negativos não são permitidos.");
       }
+      if (estoque < 0)
+      {
+        throw new DadosInvalidosException("Estoque inicial negativo não é permitido.");
+      }
     }
 
     @Override 
