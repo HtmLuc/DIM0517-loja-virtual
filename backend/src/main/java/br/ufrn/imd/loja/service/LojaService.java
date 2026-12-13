@@ -126,9 +126,12 @@ public class LojaService
 			final Produto produto = this.repositorio.buscar(codigo)
 				.orElseThrow(() -> new ProdutoNaoEncontradoException(codigo));
 
-			validarSaidaNoEstoque(produto, quantidadePorCodigo.get(codigo));
-
 			produtos.put(codigo, produto);
+		}
+
+		for (final LojaDTO.ItemVendaDTO item : vendaDTO.itens()) 
+		{
+			validarSaidaNoEstoque(produtos.get(item.codigo()), item.quantidade());
 		}
 
 		for (final Map.Entry<Integer, Integer> entrada : quantidadePorCodigo.entrySet()) 
