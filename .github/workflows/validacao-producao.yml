@@ -20,6 +20,7 @@ jobs:
         working-directory: backend
     steps:
       - name: Verificar a branch de origem
+        working-directory: .
         env:
           ORIGEM: ${{ github.head_ref }}
         run: |
