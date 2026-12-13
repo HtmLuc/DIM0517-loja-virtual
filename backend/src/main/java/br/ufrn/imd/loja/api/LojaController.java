@@ -2,6 +2,7 @@ package br.ufrn.imd.loja.api;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -29,7 +30,7 @@ public class LojaController {
     return lojaService.cadastrarProduto(criarProdutoDTO);
   }
    
-  @GetMapping("/produto/{codigo}/estoque")
+  @PatchMapping("/produto/{codigo}/estoque")
   public LojaDTO.ProdutoEstoqueDTO consultarEstoque(@PathVariable("codigo") final int codigo) 
   {
     return lojaService.consultarEstoque(codigo);
