@@ -1,0 +1,61 @@
+name: Marcação de Release
+
+on:
+  pull_request:
+    branches:
+      - "main"
+    types:
+      - closed
+
+jobs:
+  marcacao-release:
+    if: github.event.pull_request.merged == true && (startsWith(github.event.pull_request.head.ref, 'release/') || startsWith(github.event.pull_request.head.ref, 'hotfix/'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout com histórico completo
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          fetch-depth: 0
+
+      - name: Identificar a última tag
+        run: |
+          TAGS_REL=$(git tag --list 'rel-*' | grep -E '^rel-[0-9]+\.[0-9]+\.[0-9]+$' || true)
+          ULTIMA_TAG=$(echo "$TAGS_REL" | sort -V | tail -n 1)
+          echo "Última tag: ${ULTIMA_TAG:-none}"
+          echo "ULTIMA_TAG=$ULTIMA_TAG" >> "$GITHUB_ENV"
+
+      - name: Determinar a nova tag
+        env:
+          ORIGEM: ${{ github.event.pull_request.head.ref }}
+        run: |
+          if [ -z "$ULTIMA_TAG" ]; then
+            NOVA_TAG="rel-1.0.0"
+          else
+            VERSAO="${ULTIMA_TAG#rel-}"
+            MAJOR=$(echo "$VERSAO" | cut -d. -f1)
+            MINOR=$(echo "$VERSAO" | cut -d. -f2)
+            PATCH=$(echo "$VERSAO" | cut -d. -f3)
+
+            if [[ "$ORIGEM" == release/* ]]; then
+              MINOR=$((MINOR + 1))
+              PATCH=0
+            elif [[ "$ORIGEM" == hotfix/* ]]; then
+              PATCH=$((PATCH + 1))
+            fi
+
+            NOVA_TAG="rel-$MAJOR.$MINOR.$PATCH"
+          fi
+
+          echo "Nova tag: $NOVA_TAG"
+          echo "NOVA_TAG=$NOVA_TAG" >> "$GITHUB_ENV"
+
+      - name: Publicar a tag
+        env:
+          COMMIT: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          git tag "$NOVA_TAG" "$COMMIT"
+          git push origin "refs/tags/$NOVA_TAG"
+          echo "Tag $NOVA_TAG criada no commit $COMMIT"

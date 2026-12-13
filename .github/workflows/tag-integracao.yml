@@ -1,0 +1,32 @@
+name: Tag de integração
+
+on:
+  pull_request:
+    branches:
+      - "develop"
+    types:
+      - closed
+
+jobs:
+  tag:
+    name: tag-integracao
+    if: github.event.pull_request.merged == true && startsWith(github.event.pull_request.head.ref, 'feature/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout do commit de merge
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+
+      - name: Criar e publicar a tag
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          COMMIT: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          TAG="build-${BRANCH#feature/}"
+          git check-ref-format "refs/tags/$TAG"
+          git tag -f "$TAG" "$COMMIT"
+          git push -f origin "refs/tags/$TAG"
+          echo "Tag $TAG criada no commit $COMMIT"
