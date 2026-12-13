@@ -292,4 +292,58 @@ class LojaServiceTest
 		assertEquals(15, this.servico.consultarEstoque(123).estoque());
 		assertEquals(8, this.servico.consultarEstoque(456).estoque());
 	}
+
+	@Test
+	void cadastrarProdutoComEstoqueInicialCriaComEssaQuantidade()
+	{
+		final var resposta = this.servico.cadastrarProduto(
+			new LojaDTO.CriarProdutoDTO(123, new BigDecimal("59.90"), TipoProduto.NORMAL, 20)
+		);
+
+		assertEquals(20, resposta.estoque());
+		assertEquals(20, this.servico.consultarEstoque(123).estoque());
+	}
+
+	@Test
+	void cadastrarProdutoSemEstoqueInicialCriaComEstoqueZero()
+	{
+		final var resposta = this.servico.cadastrarProduto(
+			new LojaDTO.CriarProdutoDTO(123, new BigDecimal("59.90"), TipoProduto.NORMAL, null)
+		);
+
+		assertEquals(0, resposta.estoque());
+		assertEquals(0, this.servico.consultarEstoque(123).estoque());
+	}
+
+	@Test
+	void cadastrarProdutoComEstoqueInicialNegativoLancaErroENaoCadastra()
+	{
+		assertThrows(DadosInvalidosException.class, () -> this.servico.cadastrarProduto(
+			new LojaDTO.CriarProdutoDTO(123, new BigDecimal("59.90"), TipoProduto.NORMAL, -1)
+		));
+
+		assertThrows(ProdutoNaoEncontradoException.class, () -> this.servico.consultarEstoque(123));
+	}
+
+	@Test
+	void cadastrarProdutoComEstoqueInicialZeroEhPermitido()
+	{
+		final var resposta = this.servico.cadastrarProduto(
+			new LojaDTO.CriarProdutoDTO(123, new BigDecimal("59.90"), TipoProduto.NORMAL, 0)
+		);
+
+		assertEquals(0, resposta.estoque());
+	}
+
+	@Test
+	void cadastrarProdutoDestaqueComEstoqueInicialMantemPontuacaoInicial()
+	{
+		final var resposta = this.servico.cadastrarProduto(
+			new LojaDTO.CriarProdutoDTO(123, new BigDecimal("59.90"), TipoProduto.DESTAQUE, 20)
+		);
+
+		assertEquals(20, resposta.estoque());
+		assertEquals(TipoProduto.DESTAQUE, resposta.tipo());
+		assertEquals(10, resposta.pontuacao());
+	}
 }
