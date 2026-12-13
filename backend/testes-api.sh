@@ -31,6 +31,13 @@ testar()
 testar "Cadastrar produto"            200 POST /produto '{"codigo":101,"preco":59.90}' '"estoque":0'
 testar "Cadastrar produto repetido"   409 POST /produto '{"codigo":101,"preco":59.90}'
 
+# POST /produto com estoque inicial
+testar "Cadastrar com estoque inicial"          200 POST /produto '{"codigo":201,"preco":59.90,"tipo":"NORMAL","estoque":20}' '"estoque":20'
+testar "Consultar estoque inicial"              200 GET  /produto/201/estoque '' '"estoque":20'
+testar "Cadastrar sem estoque inicial"          200 POST /produto '{"codigo":202,"preco":59.90,"tipo":"NORMAL"}' '"estoque":0'
+testar "Cadastrar com estoque inicial negativo" 400 POST /produto '{"codigo":203,"preco":59.90,"estoque":-1}'
+testar "Estoque negativo não cadastra"          404 GET  /produto/203/estoque
+
 # GET /produto/{codigo}/estoque
 testar "Consultar estoque"             200 GET  /produto/101/estoque '' '"estoque":0'
 testar "Consultar produto inexistente" 404 GET /produto/999/estoque
