@@ -47,14 +47,25 @@ public final class LojaDTO
     }
   }
 
-  public record CriarProdutoDTO(int codigo, BigDecimal preco, TipoProduto tipo) implements InputDTO<Produto>
-  { 
+  // estoque é Integer (não primitivo) para ser opcional: ausente chega como null e vira 0
+  public record CriarProdutoDTO(int codigo, BigDecimal preco, TipoProduto tipo, Integer estoque)
+    implements InputDTO<Produto>
+  {
     public CriarProdutoDTO
     {
       if (tipo == null)
       {
         tipo = TipoProduto.NORMAL;
       }
+      if (estoque == null)
+      {
+        estoque = 0;
+      }
+    }
+
+    public CriarProdutoDTO(int codigo, BigDecimal preco, TipoProduto tipo)
+    {
+      this(codigo, preco, tipo, null);
     }
 
     public CriarProdutoDTO(int codigo, BigDecimal preco)
@@ -62,13 +73,13 @@ public final class LojaDTO
       this(codigo, preco, TipoProduto.NORMAL);
     }
 
-    public Produto toEntity() 
+    public Produto toEntity()
     {
       return switch (tipo)
       {
-        case DESTAQUE -> new ProdutoDestaque(codigo, preco);
-        case IMPORTADO -> new ProdutoImportado(codigo, preco);
-        case NORMAL -> new Produto(codigo, preco);
+        case DESTAQUE -> new ProdutoDestaque(codigo, preco, estoque);
+        case IMPORTADO -> new ProdutoImportado(codigo, preco, estoque);
+        case NORMAL -> new Produto(codigo, preco, estoque);
       };
     }
 
@@ -87,7 +98,7 @@ public final class LojaDTO
     @Override 
     public String toString() 
     {
-      return "{codigo=" + codigo + ", preco=" + preco + ", tipo=" + tipo + "}";
+      return "{codigo=" + codigo + ", preco=" + preco + ", tipo=" + tipo + ", estoque=" + estoque + "}";
     }
   }
 
